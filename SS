@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FortiGate Address Group Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e14;
+    --surface: #111722;
+    --surface2: #1a2233;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --green: #00ff88;
+    --text: #c8d8f0;
+    --text-dim: #5a7090;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-ui: 'Inter', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-ui); min-height: 100vh; }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(0,212,255,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 60% at 10% 80%, rgba(255,107,53,0.04) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+  .grid-bg {
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+  .container { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 40px 24px; }
+  header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 40px; padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), #0077aa);
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0; box-shadow: 0 0 20px rgba(0,212,255,0.3);
+  }
+  h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
+  h1 span { color: var(--accent); }
+  .subtitle { font-size: 0.8rem; color: var(--text-dim); font-family: var(--font-mono); margin-top: 2px; }
+  .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .main-grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px; background: var(--surface2); border-bottom: 1px solid var(--border);
+  }
+  .panel-title { font-size: 0.85rem; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .panel-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .badge {
+    font-family: var(--font-mono); font-size: 0.7rem; padding: 2px 8px; border-radius: 20px;
+    background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.2); color: var(--accent);
+  }
+  .panel-body { padding: 18px; }
+  .input-controls { display: flex; flex-direction: column; gap: 14px; }
+  label { font-size: 0.78rem; color: var(--text-dim); font-family: var(--font-mono); display: block; margin-bottom: 5px; }
+  input[type="text"] {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px; color: var(--text);
+    font-family: var(--font-mono); font-size: 0.85rem; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,255,0.1); }
+  input[type="text"]::placeholder { color: var(--text-dim); }
+  textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px; color: var(--text);
+    font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.6;
+    outline: none; resize: vertical; min-height: 230px; transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,255,0.1); }
+  textarea::placeholder { color: var(--text-dim); }
+  .hint { font-size: 0.72rem; color: var(--text-dim); font-family: var(--font-mono); line-height: 1.7; }
+  .hint .ok { color: var(--green); }
+  .hint .no { color: var(--accent2); }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    font-family: var(--font-ui); font-size: 0.85rem; font-weight: 600;
+    padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #0077aa);
+    color: #000; box-shadow: 0 4px 16px rgba(0,212,255,0.25); flex: 1;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,212,255,0.4); }
+  .btn-secondary { background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border); }
+  .btn-secondary:hover { color: var(--text); border-color: var(--text-dim); }
+  .btn-danger { background: rgba(255,107,53,0.1); color: var(--accent2); border: 1px solid rgba(255,107,53,0.2); }
+  .btn-danger:hover { background: rgba(255,107,53,0.2); }
+  .output-area { position: relative; }
+  #output {
+    width: 100%; min-height: 330px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 14px 14px 14px; color: var(--green);
+    font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.7;
+    outline: none; resize: vertical; white-space: pre;
+  }
+  .copy-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text-dim); font-size: 0.75rem; padding: 5px 12px;
+    border-radius: 6px; cursor: pointer; font-family: var(--font-mono); transition: all 0.2s; z-index: 2;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .copy-btn.copied { color: var(--green); border-color: var(--green); }
+  .stats-bar {
+    display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 18px;
+    background: var(--surface2); border-top: 1px solid var(--border);
+  }
+  .stat { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; font-family: var(--font-mono); color: var(--text-dim); }
+  .stat-val { color: var(--accent); font-weight: 700; }
+  .stat-val.warn { color: var(--accent2); }
+  .stat-val.ok { color: var(--green); }
+  #validation-list { margin-top: 12px; max-height: 130px; overflow-y: auto; display: none; }
+  .val-item {
+    display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 0.75rem;
+    padding: 4px 0; border-bottom: 1px solid var(--border); color: var(--accent2);
+  }
+  .val-item:last-child { border-bottom: none; }
+  .mode-tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 8px; padding: 4px; border: 1px solid var(--border); }
+  .mode-tab {
+    flex: 1; padding: 6px 8px; border-radius: 6px; border: none;
+    background: transparent; color: var(--text-dim);
+    font-family: var(--font-mono); font-size: 0.7rem; cursor: pointer; transition: all 0.2s; text-align: center;
+  }
+  .mode-tab.active { background: var(--surface2); color: var(--accent); border: 1px solid rgba(0,212,255,0.2); }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="container">
+
+  <header>
+    <div class="logo">🛡️</div>
+    <div>
+      <h1>FortiGate <span>Address Group</span> Builder</h1>
+      <div class="subtitle">config firewall addrgrp · CLI generator</div>
+    </div>
+  </header>
+
+  <div class="main-grid">
+
+    <!-- INPUT -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="dot"></span> Address Input</div>
+        <span class="badge" id="count-badge">0 addresses</span>
+      </div>
+      <div class="panel-body">
+        <div class="input-controls">
+
+          <div>
+            <label>// Group name</label>
+            <input type="text" id="group-name" placeholder="GRP_MyAddresses" value="GRP_Addresses">
+          </div>
+
+          <div>
+            <label>// Command mode</label>
+            <div class="mode-tabs">
+              <button class="mode-tab active" onclick="setMode('addrgrp', this)">addrgrp only</button>
+              <button class="mode-tab" onclick="setMode('address', this)">address + addrgrp</button>
+              <button class="mode-tab" onclick="setMode('delete', this)">delete</button>
+            </div>
+          </div>
+
+          <div>
+            <label>// Enter IP addresses — one per line</label>
+            <textarea id="ip-input"
+              placeholder="192.168.1.1&#10;10.0.0.0/24&#10;172.16.0.1-172.16.0.50&#10;example.com"
+              oninput="updateCount()"></textarea>
+          </div>
+
+          <div class="hint">
+            <span class="ok">✓</span> Single IP: 192.168.1.1 &nbsp;
+            <span class="ok">✓</span> CIDR: 10.0.0.0/24<br>
+            <span class="ok">✓</span> Range: 172.16.0.1-172.16.0.50 &nbsp;
+            <span class="ok">✓</span> FQDN: example.com<br>
+            <span class="no">✗</span> Empty lines are skipped automatically
+          </div>
+
+          <div id="validation-list"></div>
+
+          <div class="btn-row">
+            <button class="btn-primary" onclick="generate()">⚡ Generate CLI</button>
+            <button class="btn-secondary" onclick="loadSample()">Load Sample</button>
+            <button class="btn-danger" onclick="clearAll()">Clear</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- OUTPUT -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="dot" style="background:var(--green);box-shadow:0 0 6px var(--green)"></span>
+          FortiGate CLI Output
+        </div>
+        <span class="badge" id="lines-badge">0 lines</span>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <div class="output-area" style="padding:14px 14px 0 14px">
+          <button class="copy-btn" id="copy-btn" onclick="copyOutput()">📋 Copy</button>
+          <textarea id="output" readonly
+            placeholder="// Output will appear here...&#10;// Enter addresses and click Generate"></textarea>
+        </div>
+        <div class="stats-bar">
+          <div class="stat">Total: <span class="stat-val" id="s-total">0</span></div>
+          <div class="stat">Valid: <span class="stat-val ok" id="s-valid">0</span></div>
+          <div class="stat">Errors: <span class="stat-val warn" id="s-errors">0</span></div>
+          <div class="stat">Mode: <span class="stat-val" id="s-mode">addrgrp</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let currentMode = 'addrgrp';
+
+function setMode(mode, el) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('s-mode').textContent = mode;
+}
+
+function updateCount() {
+  const n = getLines().length;
+  document.getElementById('count-badge').textContent = n + ' address' + (n !== 1 ? 'es' : '');
+}
+
+function getLines() {
+  return document.getElementById('ip-input').value
+    .split('\n').map(l => l.trim()).filter(l => l.length > 0);
+}
+
+function validateIP(str) {
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(str))
+    return str.split('.').map(Number).every(p => p >= 0 && p <= 255) ? 'ip' : null;
+  if (/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(str)) {
+    const [ip, cidr] = str.split('/');
+    const p = parseInt(cidr);
+    return ip.split('.').map(Number).every(x => x >= 0 && x <= 255) && p >= 0 && p <= 32 ? 'subnet' : null;
+  }
+  if (/^(\d{1,3}\.){3}\d{1,3}-(\d{1,3}\.){3}\d{1,3}$/.test(str)) {
+    const [s, e] = str.split('-');
+    return s.split('.').map(Number).every(x => x >= 0 && x <= 255) &&
+           e.split('.').map(Number).every(x => x >= 0 && x <= 255) ? 'range' : null;
+  }
+  if (/^[a-zA-Z0-9]([a-zA-Z0-9\-\.]+)[a-zA-Z0-9]$/.test(str) && str.includes('.')) return 'fqdn';
+  return null;
+}
+
+function sanitizeName(ip, type) {
+  if (type === 'subnet') return 'NET_' + ip.replace(/[\/\.]/g, '_');
+  if (type === 'range')  return 'RNG_' + ip.replace(/[\/\.\-]/g, '_');
+  if (type === 'fqdn')   return 'FQDN_' + ip.replace(/\./g, '_');
+  return 'HOST_' + ip.replace(/\./g, '_');
+}
+
+function cidrToMask(prefix) {
+  return [0,1,2,3].map(i => {
+    const bits = Math.min(8, Math.max(0, prefix - i * 8));
+    return 256 - Math.pow(2, 8 - bits);
+  }).join('.');
+}
+
+function generate() {
+  const lines = getLines();
+  const groupName = document.getElementById('group-name').value.trim() || 'GRP_Addresses';
+  const validList = document.getElementById('validation-list');
+
+  if (!lines.length) { document.getElementById('output').value = '// Error: no addresses to process'; return; }
+
+  const valid = [], errors = [];
+  lines.forEach(l => { const t = validateIP(l); t ? valid.push({ip:l,type:t}) : errors.push(l); });
+
+  validList.style.display = errors.length ? 'block' : 'none';
+  validList.innerHTML = errors.map(e => `<div class="val-item">⚠️ Invalid: <span>${e}</span></div>`).join('');
+
+  let out = '';
+
+  if (currentMode === 'addrgrp') {
+    out = `config firewall addrgrp\n    edit "${groupName}"\n        set member`;
+    valid.forEach(({ip}) => out += ` "${ip}"`);
+    out += `\n    next\nend`;
+
+  } else if (currentMode === 'address') {
+    out = `config firewall address\n`;
+    valid.forEach(({ip, type}) => {
+      const name = sanitizeName(ip, type);
+      out += `    edit "${name}"\n`;
+      if (type === 'ip') {
+        out += `        set type ipmask\n        set subnet ${ip} 255.255.255.255\n`;
+      } else if (type === 'subnet') {
+        const [addr, prefix] = ip.split('/');
+        out += `        set type ipmask\n        set subnet ${addr} ${cidrToMask(parseInt(prefix))}\n`;
+      } else if (type === 'range') {
+        const [s, e] = ip.split('-');
+        out += `        set type iprange\n        set start-ip ${s}\n        set end-ip ${e}\n`;
+      } else if (type === 'fqdn') {
+        out += `        set type fqdn\n        set fqdn "${ip}"\n`;
+      }
+      out += `    next\n`;
+    });
+    out += `end\n\nconfig firewall addrgrp\n    edit "${groupName}"\n        set member`;
+    valid.forEach(({ip, type}) => out += ` "${sanitizeName(ip, type)}"`);
+    out += `\n    next\nend`;
+
+  } else if (currentMode === 'delete') {
+    out = `config firewall addrgrp\n    delete "${groupName}"\nend\n\nconfig firewall address\n`;
+    valid.forEach(({ip, type}) => out += `    delete "${sanitizeName(ip, type)}"\n`);
+    out += `end`;
+  }
+
+  document.getElementById('output').value = out;
+  document.getElementById('lines-badge').textContent = out.split('\n').length + ' lines';
+  document.getElementById('s-total').textContent = lines.length;
+  document.getElementById('s-valid').textContent = valid.length;
+  document.getElementById('s-errors').textContent = errors.length;
+}
+
+function copyOutput() {
+  const val = document.getElementById('output').value;
+  if (!val) return;
+  navigator.clipboard.writeText(val).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function loadSample() {
+  document.getElementById('ip-input').value =
+    '192.168.1.1\n192.168.1.2\n192.168.1.3\n10.0.0.0/24\n10.0.1.0/24\n' +
+    '172.16.0.1-172.16.0.50\n8.8.8.8\n8.8.4.4\n1.1.1.1\n1.0.0.1\n' +
+    '203.0.113.10\n198.51.100.0/28\n192.0.2.1\n192.0.2.2\n192.0.2.3\n' +
+    '10.10.10.10\n10.10.10.20\n10.10.10.30\n172.20.0.0/16\nexample.com';
+  updateCount();
+}
+
+function clearAll() {
+  document.getElementById('ip-input').value = '';
+  document.getElementById('output').value = '';
+  document.getElementById('count-badge').textContent = '0 addresses';
+  document.getElementById('lines-badge').textContent = '0 lines';
+  ['s-total','s-valid','s-errors'].forEach(id => document.getElementById(id).textContent = '0');
+  document.getElementById('validation-list').style.display = 'none';
+}
+
+updateCount();
+</script>
+</body>
+</html>
